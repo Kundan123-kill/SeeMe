@@ -1,0 +1,523 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private SEEME user profile scoped strictly to the owning Google-authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User-chosen display name (1 to 50 characters)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["AVAILABLE", "BUSY", "AWAY"],
+          "description": "Current presence status chip."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Optional remote avatar photo URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": ["uid", "displayName", "status", "createdAt", "updatedAt"]
+    },
+    "TeamThread": {
+      "title": "TeamThread",
+      "description": "Shared Team Chat channel or direct thread joined via an invite code.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Thread or class channel title (1 to 80 characters)."
+        },
+        "groupChat": {
+          "type": "boolean",
+          "description": "True when the thread is a group/class channel."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the thread creator."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (1 to 200) of Firebase Auth UIDs belonging to this thread."
+        },
+        "memberNames": {
+          "type": "object",
+          "description": "Map of UID to display name for thread members."
+        },
+        "joinCode": {
+          "type": "string",
+          "description": "Optional active 6-character invite code for sharing this thread."
+        },
+        "lastJoinCode": {
+          "type": "string",
+          "description": "Last redeemed invite code supplied during self-join for server-side verification."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Plain-text preview of the latest message (up to 200 characters)."
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest message via FieldValue.serverTimestamp()."
+        },
+        "starredByUids": {
+          "type": "array",
+          "description": "Bounded list of UIDs who starred this thread."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": [
+        "title",
+        "groupChat",
+        "ownerUid",
+        "memberUids",
+        "memberNames",
+        "lastMessagePreview",
+        "starredByUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamMessage": {
+      "title": "TeamMessage",
+      "description": "Chat message inside a TeamThread with denormalized memberUids for rule-enforced listing.",
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string",
+          "description": "Parent thread document ID."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Denormalized member UIDs copied from parent thread for flat list authorization."
+        },
+        "senderUid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the message author."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Author display name at send time."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text (up to 4000 characters)."
+        },
+        "replyToId": {
+          "type": "string",
+          "description": "Optional parent message ID when replying."
+        },
+        "replyToPreview": {
+          "type": "string",
+          "description": "Optional short excerpt of the replied message."
+        },
+        "attachmentLabel": {
+          "type": "string",
+          "description": "Optional label for an on-device-only attachment."
+        },
+        "reactions": {
+          "type": "object",
+          "description": "Map of emoji string to list of reactor display names."
+        },
+        "starredByUids": {
+          "type": "array",
+          "description": "Bounded list of UIDs who starred this message."
+        },
+        "edited": {
+          "type": "boolean",
+          "description": "True if the sender edited the message text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": [
+        "threadId",
+        "memberUids",
+        "senderUid",
+        "senderName",
+        "text",
+        "reactions",
+        "starredByUids",
+        "edited",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceDoc": {
+      "title": "WorkspaceDoc",
+      "description": "Collaborative structured document stored as native block maps.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Document title (1 to 100 characters)."
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Native list of document block maps (up to 300 blocks)."
+        },
+        "previewText": {
+          "type": "string",
+          "description": "First non-empty snippet for list cards (up to 200 characters)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the document owner."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Owner display name."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (1 to 200) of UIDs with access to this document."
+        },
+        "joinCode": {
+          "type": "string",
+          "description": "Optional active 6-character invite code."
+        },
+        "lastJoinCode": {
+          "type": "string",
+          "description": "Last redeemed invite code used to validate self-join."
+        },
+        "starredByUids": {
+          "type": "array",
+          "description": "Bounded list of UIDs who starred this document."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": [
+        "title",
+        "blocks",
+        "previewText",
+        "ownerUid",
+        "ownerName",
+        "memberUids",
+        "starredByUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Whiteboard": {
+      "title": "Whiteboard",
+      "description": "Collaborative whiteboard canvas stored as native stroke, shape, sticky, and text lists.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Whiteboard title (1 to 100 characters)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the board owner."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Owner display name."
+        },
+        "strokes": {
+          "type": "array",
+          "description": "Native list of stroke maps (up to 300)."
+        },
+        "shapes": {
+          "type": "array",
+          "description": "Native list of shape maps (up to 200)."
+        },
+        "stickies": {
+          "type": "array",
+          "description": "Native list of sticky note maps (up to 100)."
+        },
+        "texts": {
+          "type": "array",
+          "description": "Native list of text item maps (up to 100)."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (1 to 200) of UIDs with access to this board."
+        },
+        "joinCode": {
+          "type": "string",
+          "description": "Optional active 6-character invite code."
+        },
+        "lastJoinCode": {
+          "type": "string",
+          "description": "Last redeemed invite code used to validate self-join."
+        },
+        "starredByUids": {
+          "type": "array",
+          "description": "Bounded list of UIDs who starred this board."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": [
+        "title",
+        "ownerUid",
+        "ownerName",
+        "strokes",
+        "shapes",
+        "stickies",
+        "texts",
+        "memberUids",
+        "starredByUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Meeting": {
+      "title": "Meeting",
+      "description": "Scheduled or completed SEEME class/meeting synced across devices. Never stores plaintext passcodes.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Meeting topic (1 to 120 characters)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional agenda or description (up to 1000 characters)."
+        },
+        "scheduledStartMillis": {
+          "type": "integer",
+          "description": "Scheduled start time in epoch milliseconds."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Planned or elapsed duration in minutes (1 to 1440)."
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the meeting host."
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Host display name."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (1 to 500) of UIDs subscribed to this meeting."
+        },
+        "joinCode": {
+          "type": "string",
+          "description": "Optional active 6-character invite code."
+        },
+        "lastJoinCode": {
+          "type": "string",
+          "description": "Last redeemed invite code used to validate self-join."
+        },
+        "waitingRoomEnabled": {
+          "type": "boolean",
+          "description": "Whether guests wait for host approval before joining."
+        },
+        "passcodeEnabled": {
+          "type": "boolean",
+          "description": "Whether the room requires a passcode (actual secret is never stored here)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["UPCOMING", "PAST"],
+          "description": "Lifecycle status of the meeting."
+        },
+        "starredByUids": {
+          "type": "array",
+          "description": "Bounded list of UIDs who starred this meeting."
+        },
+        "endedAtMillis": {
+          "type": "integer",
+          "description": "Optional completion epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "scheduledStartMillis",
+        "durationMinutes",
+        "hostUid",
+        "hostName",
+        "memberUids",
+        "waitingRoomEnabled",
+        "passcodeEnabled",
+        "status",
+        "starredByUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Automatic participant attendance entry logged by the meeting host.",
+      "type": "object",
+      "properties": {
+        "meetingId": {
+          "type": "string",
+          "description": "Parent meeting ID."
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the host who owns the attendance log."
+        },
+        "participantIdentity": {
+          "type": "string",
+          "description": "LiveKit participant identity (1 to 128 characters)."
+        },
+        "participantName": {
+          "type": "string",
+          "description": "Display name recorded when joining (1 to 80 characters)."
+        },
+        "joinedAtMillis": {
+          "type": "integer",
+          "description": "Join time in epoch milliseconds."
+        },
+        "leftAtMillis": {
+          "type": "integer",
+          "description": "Optional leave time in epoch milliseconds."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Recorded presence duration in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": [
+        "meetingId",
+        "hostUid",
+        "participantIdentity",
+        "participantName",
+        "joinedAtMillis",
+        "durationSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InviteCode": {
+      "title": "InviteCode",
+      "description": "Single-document lookup resolving a short 6-character code to a shared resource. Never listable.",
+      "type": "object",
+      "properties": {
+        "targetType": {
+          "type": "string",
+          "enum": ["THREAD", "DOC", "WHITEBOARD", "MEETING"],
+          "description": "Kind of resource referenced by this invite code."
+        },
+        "targetId": {
+          "type": "string",
+          "description": "Document ID of the target resource."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the resource owner who issued the code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        }
+      },
+      "required": ["targetType", "targetId", "ownerUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles readable and writable only by the owning user."
+    },
+    "/threads/{threadId}": {
+      "schema": { "$ref": "#/entities/TeamThread" },
+      "description": "Shared Team Chat channels and direct threads."
+    },
+    "/threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TeamMessage" },
+      "description": "Messages inside a shared Team Chat thread."
+    },
+    "/docs/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceDoc" },
+      "description": "Synced collaborative documents."
+    },
+    "/whiteboards/{boardId}": {
+      "schema": { "$ref": "#/entities/Whiteboard" },
+      "description": "Synced collaborative whiteboards."
+    },
+    "/meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/Meeting" },
+      "description": "Synced scheduled and completed meetings."
+    },
+    "/meetings/{meetingId}/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Host-owned attendance records for a meeting."
+    },
+    "/inviteCodes/{code}": {
+      "schema": { "$ref": "#/entities/InviteCode" },
+      "description": "Non-listable lookup table for 6-character invite codes."
+    }
+  }
+}

@@ -1,0 +1,459 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 10 && code.matches('^[A-Z2-9]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isStringList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isOptionalCode(data, field) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= 16 && (data[field].size() == 0 || isValidCode(data[field])));
+    }
+
+    function isValidSelfJoin(prevMembers, nextMembers, maxSize) {
+      return !(request.auth.uid in prevMembers) &&
+        request.auth.uid in nextMembers &&
+        nextMembers.size() == prevMembers.size() + 1 &&
+        nextMembers.size() <= maxSize &&
+        nextMembers.hasAll(prevMembers);
+    }
+
+    function isValidInviteProof(code, expectedType, expectedId) {
+      return isValidCode(code) &&
+        exists(/databases/$(database)/documents/inviteCodes/$(code)) &&
+        get(/databases/$(database)/documents/inviteCodes/$(code)).data.targetType == expectedType &&
+        get(/databases/$(database)/documents/inviteCodes/$(code)).data.targetId == expectedId;
+    }
+
+    function isTargetOwnedByCaller(targetType, targetId) {
+      return (targetType == 'THREAD' && exists(/databases/$(database)/documents/threads/$(targetId)) && get(/databases/$(database)/documents/threads/$(targetId)).data.ownerUid == request.auth.uid) ||
+        (targetType == 'DOC' && exists(/databases/$(database)/documents/docs/$(targetId)) && get(/databases/$(database)/documents/docs/$(targetId)).data.ownerUid == request.auth.uid) ||
+        (targetType == 'WHITEBOARD' && exists(/databases/$(database)/documents/whiteboards/$(targetId)) && get(/databases/$(database)/documents/whiteboards/$(targetId)).data.ownerUid == request.auth.uid) ||
+        (targetType == 'MEETING' && exists(/databases/$(database)/documents/meetings/$(targetId)) && get(/databases/$(database)/documents/meetings/$(targetId)).data.hostUid == request.auth.uid);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+        data.status is string && data.status in ['AVAILABLE', 'BUSY', 'AWAY'] &&
+        (!('avatarUrl' in data) || data.avatarUrl == null || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidThread(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.groupChat is bool &&
+        isValidId(data.ownerUid) &&
+        isStringList(data.memberUids, 200) && data.memberUids.size() >= 1 &&
+        data.memberNames is map && data.memberNames.size() <= 200 &&
+        isOptionalCode(data, 'joinCode') &&
+        isOptionalCode(data, 'lastJoinCode') &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200 &&
+        (!('lastMessageAt' in data) || data.lastMessageAt == null || isValidTimestamp(data.lastMessageAt)) &&
+        isStringList(data.starredByUids, 200) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data) {
+      return isValidId(data.threadId) &&
+        isStringList(data.memberUids, 200) && data.memberUids.size() >= 1 &&
+        isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 50 &&
+        data.text is string && data.text.size() <= 4000 &&
+        (!('replyToId' in data) || data.replyToId == null || (data.replyToId is string && data.replyToId.size() <= 128)) &&
+        (!('replyToPreview' in data) || data.replyToPreview == null || (data.replyToPreview is string && data.replyToPreview.size() <= 200)) &&
+        (!('attachmentLabel' in data) || data.attachmentLabel == null || (data.attachmentLabel is string && data.attachmentLabel.size() <= 160)) &&
+        data.reactions is map && data.reactions.size() <= 30 &&
+        isStringList(data.starredByUids, 200) &&
+        data.edited is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDoc(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.blocks is list && data.blocks.size() <= 300 && (data.blocks.size() == 0 || data.blocks[0] is map) &&
+        data.previewText is string && data.previewText.size() <= 200 &&
+        isValidId(data.ownerUid) &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 50 &&
+        isStringList(data.memberUids, 200) && data.memberUids.size() >= 1 &&
+        isOptionalCode(data, 'joinCode') &&
+        isOptionalCode(data, 'lastJoinCode') &&
+        isStringList(data.starredByUids, 200) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWhiteboard(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        isValidId(data.ownerUid) &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 50 &&
+        data.strokes is list && data.strokes.size() <= 300 && (data.strokes.size() == 0 || data.strokes[0] is map) &&
+        data.shapes is list && data.shapes.size() <= 200 && (data.shapes.size() == 0 || data.shapes[0] is map) &&
+        data.stickies is list && data.stickies.size() <= 100 && (data.stickies.size() == 0 || data.stickies[0] is map) &&
+        data.texts is list && data.texts.size() <= 100 && (data.texts.size() == 0 || data.texts[0] is map) &&
+        isStringList(data.memberUids, 200) && data.memberUids.size() >= 1 &&
+        isOptionalCode(data, 'joinCode') &&
+        isOptionalCode(data, 'lastJoinCode') &&
+        isStringList(data.starredByUids, 200) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMeeting(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.scheduledStartMillis is int && data.scheduledStartMillis > 0 &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 1440 &&
+        isValidId(data.hostUid) &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 50 &&
+        isStringList(data.memberUids, 500) && data.memberUids.size() >= 1 &&
+        isOptionalCode(data, 'joinCode') &&
+        isOptionalCode(data, 'lastJoinCode') &&
+        data.waitingRoomEnabled is bool &&
+        data.passcodeEnabled is bool &&
+        data.status is string && data.status in ['UPCOMING', 'PAST'] &&
+        isStringList(data.starredByUids, 500) &&
+        (!('endedAtMillis' in data) || data.endedAtMillis == null || (data.endedAtMillis is int && data.endedAtMillis > 0)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data) {
+      return isValidId(data.meetingId) &&
+        isValidId(data.hostUid) &&
+        data.participantIdentity is string && data.participantIdentity.size() >= 1 && data.participantIdentity.size() <= 128 &&
+        data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 80 &&
+        data.joinedAtMillis is int && data.joinedAtMillis > 0 &&
+        (!('leftAtMillis' in data) || data.leftAtMillis == null || (data.leftAtMillis is int && data.leftAtMillis >= data.joinedAtMillis)) &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 864000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInviteCode(data) {
+      return data.targetType is string && data.targetType in ['THREAD', 'DOC', 'WHITEBOARD', 'MEETING'] &&
+        isValidId(data.targetId) &&
+        isValidId(data.ownerUid) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().uid == request.auth.uid &&
+        incoming().keys().hasAll(['uid', 'displayName', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'displayName', 'status', 'avatarUrl', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        request.auth.uid == userId &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'status', 'avatarUrl', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /threads/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(threadId) &&
+        incoming().keys().hasAll(['title', 'groupChat', 'ownerUid', 'memberUids', 'memberNames', 'lastMessagePreview', 'starredByUids', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'groupChat', 'ownerUid', 'memberUids', 'memberNames', 'joinCode', 'lastJoinCode', 'lastMessagePreview', 'lastMessageAt', 'starredByUids', 'createdAt', 'updatedAt']) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        request.auth.uid in incoming().memberUids &&
+        isValidThread(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(threadId) &&
+        isValidThread(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt && (
+          // Action: Owner manages channel metadata, share code, or membership
+          (
+            existing().ownerUid == request.auth.uid &&
+            existing().ownerUid in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'groupChat', 'joinCode', 'memberUids', 'memberNames', 'lastMessagePreview', 'lastMessageAt', 'starredByUids', 'updatedAt'])
+          ) ||
+          // Action: Member updates latest message preview or stars thread
+          (
+            request.auth.uid in existing().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'lastMessageAt', 'starredByUids', 'updatedAt'])
+          ) ||
+          // Action: Self-join using a verified invite code
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberNames', 'lastJoinCode', 'updatedAt']) &&
+            isValidSelfJoin(existing().memberUids, incoming().memberUids, 200) &&
+            incoming().memberNames.diff(existing().memberNames).affectedKeys().hasOnly([request.auth.uid]) &&
+            incoming().memberNames[request.auth.uid] is string &&
+            incoming().memberNames[request.auth.uid].size() >= 1 &&
+            incoming().memberNames[request.auth.uid].size() <= 50 &&
+            'lastJoinCode' in incoming() &&
+            isValidInviteProof(incoming().lastJoinCode, 'THREAD', threadId)
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(threadId) && existing().ownerUid == request.auth.uid;
+
+      match /messages/{messageId} {
+        function isParentThreadMember() {
+          return exists(/databases/$(database)/documents/threads/$(threadId)) &&
+            request.auth.uid in get(/databases/$(database)/documents/threads/$(threadId)).data.memberUids;
+        }
+
+        allow get: if isSignedIn() && isValidId(threadId) && isValidId(messageId) && isParentThreadMember();
+        allow list: if isSignedIn() && isValidId(threadId) && isParentThreadMember();
+
+        allow create: if isSignedIn() &&
+          isValidId(threadId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['threadId', 'memberUids', 'senderUid', 'senderName', 'text', 'reactions', 'starredByUids', 'edited', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['threadId', 'memberUids', 'senderUid', 'senderName', 'text', 'replyToId', 'replyToPreview', 'attachmentLabel', 'reactions', 'starredByUids', 'edited', 'createdAt', 'updatedAt']) &&
+          incoming().threadId == threadId &&
+          incoming().senderUid == request.auth.uid &&
+          request.auth.uid in incoming().memberUids &&
+          isValidMessage(incoming()) &&
+          isParentThreadMember();
+
+        allow update: if isSignedIn() &&
+          isValidId(threadId) &&
+          isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().threadId == existing().threadId &&
+          incoming().senderUid == existing().senderUid &&
+          incoming().createdAt == existing().createdAt && (
+            // Action: Sender edits message text
+            (
+              existing().senderUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['text', 'edited', 'updatedAt'])
+            ) ||
+            // Action: Member adds/removes reaction or star
+            (
+              isParentThreadMember() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'starredByUids', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isSignedIn() && isValidId(threadId) && isValidId(messageId) && existing().senderUid == request.auth.uid;
+      }
+    }
+
+    match /docs/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(docId) &&
+        incoming().keys().hasAll(['title', 'blocks', 'previewText', 'ownerUid', 'ownerName', 'memberUids', 'starredByUids', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'blocks', 'previewText', 'ownerUid', 'ownerName', 'memberUids', 'joinCode', 'lastJoinCode', 'starredByUids', 'createdAt', 'updatedAt']) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        request.auth.uid in incoming().memberUids &&
+        isValidDoc(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(docId) &&
+        isValidDoc(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt && (
+          // Action: Owner edits content, sharing, or membership
+          (
+            existing().ownerUid == request.auth.uid &&
+            existing().ownerUid in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'blocks', 'previewText', 'joinCode', 'memberUids', 'starredByUids', 'updatedAt'])
+          ) ||
+          // Action: Member collaborates on content or stars doc
+          (
+            request.auth.uid in existing().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'blocks', 'previewText', 'starredByUids', 'updatedAt'])
+          ) ||
+          // Action: Self-join using a verified invite code
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'lastJoinCode', 'updatedAt']) &&
+            isValidSelfJoin(existing().memberUids, incoming().memberUids, 200) &&
+            'lastJoinCode' in incoming() &&
+            isValidInviteProof(incoming().lastJoinCode, 'DOC', docId)
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(docId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /whiteboards/{boardId} {
+      allow get: if isSignedIn() && isValidId(boardId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(boardId) &&
+        incoming().keys().hasAll(['title', 'ownerUid', 'ownerName', 'strokes', 'shapes', 'stickies', 'texts', 'memberUids', 'starredByUids', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'ownerUid', 'ownerName', 'strokes', 'shapes', 'stickies', 'texts', 'memberUids', 'joinCode', 'lastJoinCode', 'starredByUids', 'createdAt', 'updatedAt']) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        request.auth.uid in incoming().memberUids &&
+        isValidWhiteboard(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(boardId) &&
+        isValidWhiteboard(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt && (
+          // Action: Owner edits canvas, sharing, or membership
+          (
+            existing().ownerUid == request.auth.uid &&
+            existing().ownerUid in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'strokes', 'shapes', 'stickies', 'texts', 'joinCode', 'memberUids', 'starredByUids', 'updatedAt'])
+          ) ||
+          // Action: Member collaborates on canvas or stars board
+          (
+            request.auth.uid in existing().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'strokes', 'shapes', 'stickies', 'texts', 'starredByUids', 'updatedAt'])
+          ) ||
+          // Action: Self-join using a verified invite code
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'lastJoinCode', 'updatedAt']) &&
+            isValidSelfJoin(existing().memberUids, incoming().memberUids, 200) &&
+            'lastJoinCode' in incoming() &&
+            isValidInviteProof(incoming().lastJoinCode, 'WHITEBOARD', boardId)
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(boardId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /meetings/{meetingId} {
+      allow get: if isSignedIn() && isValidId(meetingId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(meetingId) &&
+        incoming().keys().hasAll(['title', 'description', 'scheduledStartMillis', 'durationMinutes', 'hostUid', 'hostName', 'memberUids', 'waitingRoomEnabled', 'passcodeEnabled', 'status', 'starredByUids', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'description', 'scheduledStartMillis', 'durationMinutes', 'hostUid', 'hostName', 'memberUids', 'joinCode', 'lastJoinCode', 'waitingRoomEnabled', 'passcodeEnabled', 'status', 'starredByUids', 'endedAtMillis', 'createdAt', 'updatedAt']) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        request.auth.uid in incoming().memberUids &&
+        isValidMeeting(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(meetingId) &&
+        isValidMeeting(incoming()) &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().createdAt == existing().createdAt && (
+          // Action: Host edits upcoming meeting or marks it PAST (terminal state lock prevents reopening PAST)
+          (
+            existing().hostUid == request.auth.uid &&
+            existing().status == 'UPCOMING' &&
+            existing().hostUid in incoming().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'scheduledStartMillis', 'durationMinutes', 'waitingRoomEnabled', 'passcodeEnabled', 'joinCode', 'memberUids', 'status', 'endedAtMillis', 'starredByUids', 'updatedAt'])
+          ) ||
+          // Action: Any member toggles star on upcoming or past meeting
+          (
+            request.auth.uid in existing().memberUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['starredByUids', 'updatedAt'])
+          ) ||
+          // Action: Self-join an upcoming scheduled class using a verified invite code
+          (
+            existing().status == 'UPCOMING' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'lastJoinCode', 'updatedAt']) &&
+            isValidSelfJoin(existing().memberUids, incoming().memberUids, 500) &&
+            'lastJoinCode' in incoming() &&
+            isValidInviteProof(incoming().lastJoinCode, 'MEETING', meetingId)
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(meetingId) && existing().hostUid == request.auth.uid;
+
+      match /attendance/{recordId} {
+        allow get: if isSignedIn() && isValidId(meetingId) && isValidId(recordId) && (
+          existing().hostUid == request.auth.uid ||
+          existing().participantIdentity == request.auth.uid
+        );
+        allow list: if isSignedIn() && isValidId(meetingId) && resource.data.hostUid == request.auth.uid;
+
+        allow create: if isSignedIn() &&
+          isValidId(meetingId) &&
+          isValidId(recordId) &&
+          incoming().keys().hasAll(['meetingId', 'hostUid', 'participantIdentity', 'participantName', 'joinedAtMillis', 'durationSeconds', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['meetingId', 'hostUid', 'participantIdentity', 'participantName', 'joinedAtMillis', 'leftAtMillis', 'durationSeconds', 'createdAt', 'updatedAt']) &&
+          incoming().meetingId == meetingId &&
+          incoming().hostUid == request.auth.uid &&
+          isValidAttendance(incoming()) &&
+          exists(/databases/$(database)/documents/meetings/$(meetingId)) &&
+          get(/databases/$(database)/documents/meetings/$(meetingId)).data.hostUid == request.auth.uid;
+
+        allow update: if isSignedIn() &&
+          isValidId(meetingId) &&
+          isValidId(recordId) &&
+          isValidAttendance(incoming()) &&
+          existing().hostUid == request.auth.uid &&
+          incoming().hostUid == existing().hostUid &&
+          incoming().meetingId == existing().meetingId &&
+          incoming().joinedAtMillis == existing().joinedAtMillis &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['leftAtMillis', 'durationSeconds', 'participantName', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(meetingId) && isValidId(recordId) && existing().hostUid == request.auth.uid;
+      }
+    }
+
+    match /inviteCodes/{code} {
+      // Single-document lookup only; never listable
+      allow get: if isSignedIn() && isValidCode(code);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidCode(code) &&
+        incoming().keys().hasAll(['targetType', 'targetId', 'ownerUid', 'createdAt']) &&
+        incoming().keys().hasOnly(['targetType', 'targetId', 'ownerUid', 'createdAt']) &&
+        incoming().ownerUid == request.auth.uid &&
+        isValidInviteCode(incoming()) &&
+        isTargetOwnedByCaller(incoming().targetType, incoming().targetId);
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidCode(code) && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

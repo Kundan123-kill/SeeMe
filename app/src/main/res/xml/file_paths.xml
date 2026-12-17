@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="calendar_exports" path="calendar/" />
+    <cache-path name="workspace_exports" path="exports/" />
+    <files-path name="chat_attachments" path="attachments/" />
+</paths>

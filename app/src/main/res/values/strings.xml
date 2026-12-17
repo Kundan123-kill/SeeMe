@@ -1,0 +1,316 @@
+<resources>
+    <string name="app_name">SEEME</string>
+    <string name="developer_credit">Developed by Kundan Sharma</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="terms_of_service">Terms of Service</string>
+
+    <!-- Main 5-tab navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_team_chat">Team Chat</string>
+    <string name="nav_docs">Docs</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_more">More</string>
+    <string name="nav_meetings">Meetings</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Presence status -->
+    <string name="status_available">Available</string>
+    <string name="status_busy">Busy</string>
+    <string name="status_away">Away</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Welcome to SEEME</string>
+    <string name="onboarding_subtitle">Video meetings, team chat, docs, whiteboards, and calendar in one calm workspace synced to your account.</string>
+    <string name="onboarding_name_label">Display name</string>
+    <string name="onboarding_name_placeholder">Enter your name</string>
+    <string name="onboarding_name_required">Please enter a display name to continue.</string>
+    <string name="onboarding_add_photo">Add photo</string>
+    <string name="onboarding_change_photo">Change photo</string>
+    <string name="onboarding_remove_photo">Remove photo</string>
+    <string name="onboarding_continue">Get started</string>
+
+    <!-- Home -->
+    <string name="action_new_meeting">New Meeting</string>
+    <string name="action_join">Join</string>
+    <string name="action_schedule">Schedule</string>
+    <string name="action_share_screen">Share Screen</string>
+    <string name="home_upcoming">Upcoming</string>
+    <string name="home_recent">Recent</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_empty_upcoming_title">No meetings scheduled</string>
+    <string name="home_empty_upcoming_body">Plan an upcoming session to see it here with a ready-to-share link.</string>
+    <string name="home_empty_recent_title">No recent meetings</string>
+    <string name="home_empty_recent_body">Meetings you start or join will appear here once they finish.</string>
+    <string name="home_schedule_cta">Schedule a meeting</string>
+    <string name="home_start_cta">Start a meeting</string>
+
+    <!-- Common -->
+    <string name="join_dialog_title">Join a meeting</string>
+    <string name="join_id_label">Meeting ID or link</string>
+    <string name="join_id_placeholder">000 000 0000 or join link</string>
+    <string name="join_id_invalid">Enter a valid 10-digit meeting ID or join link.</string>
+    <string name="join_passcode_label">Passcode (optional)</string>
+    <string name="join_button">Join</string>
+    <string name="search">Search</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="create">Create</string>
+    <string name="done">Done</string>
+    <string name="delete">Delete</string>
+    <string name="rename">Rename</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="edit">Edit</string>
+    <string name="start">Start</string>
+    <string name="rejoin">Start again</string>
+    <string name="copy_link">Copy link</string>
+    <string name="copy_id">Copy ID</string>
+    <string name="share">Share</string>
+    <string name="export">Export</string>
+    <string name="retry">Retry</string>
+    <string name="open_settings">Open settings</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+
+    <!-- Team Chat -->
+    <string name="chat_title">Team Chat</string>
+    <string name="chat_local_notice">Chats sync across devices · attachments stay on this device</string>
+    <string name="chat_messages_header">Messages</string>
+    <string name="chat_new_chat">New chat</string>
+    <string name="chat_empty_title">No conversations yet</string>
+    <string name="chat_empty_body">Start a direct conversation or group thread to keep notes and updates organized here.</string>
+    <string name="chat_chip_starred">Starred</string>
+    <string name="chat_chip_folders">Folders</string>
+    <string name="chat_chip_drafts">Drafts</string>
+    <string name="chat_chip_bookmarks">Bookmarks</string>
+    <string name="chat_chip_files">Files</string>
+    <string name="chat_draft_prefix">[Draft]</string>
+    <string name="chat_delete_title">Delete conversation?</string>
+    <string name="chat_delete_body">This permanently removes this conversation and its messages.</string>
+
+    <!-- Docs & Whiteboards -->
+    <string name="docs_segment_docs">Docs</string>
+    <string name="docs_segment_whiteboards">Whiteboards</string>
+    <string name="docs_new_doc">New Doc</string>
+    <string name="docs_new_whiteboard">New Whiteboard</string>
+    <string name="docs_sort_recent">Recent</string>
+    <string name="docs_sort_name">Name</string>
+    <string name="docs_empty_title">No documents yet</string>
+    <string name="docs_empty_body">Draft notes, outlines, and checklists. Everything autosaves to your workspace.</string>
+    <string name="wb_filter_history">History</string>
+    <string name="wb_filter_shared">Shared with me</string>
+    <string name="wb_filter_starred">Starred</string>
+    <string name="wb_empty_title">No whiteboards yet</string>
+    <string name="wb_empty_body">Sketch flows, wireframes, and sticky notes on an infinite canvas.</string>
+    <string name="wb_empty_shared_title">Nothing shared yet</string>
+    <string name="wb_empty_shared_body">Boards you join with a share code appear here.</string>
+    <string name="wb_empty_starred_title">No starred whiteboards</string>
+    <string name="wb_empty_starred_body">Star a whiteboard to keep it pinned for quick access.</string>
+    <string name="wb_export_png">Export PNG</string>
+
+    <!-- Calendar -->
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_empty_day_title">No meetings on this day</string>
+    <string name="calendar_empty_day_body">Tap Schedule to reserve a meeting ID and calendar invite.</string>
+
+    <!-- More & Starred -->
+    <string name="more_title">More</string>
+    <string name="more_meeting_history">Meeting history</string>
+    <string name="more_meeting_notes">Meeting notes</string>
+    <string name="more_starred_items">Starred items</string>
+    <string name="more_whiteboards">Whiteboards</string>
+    <string name="more_about">About</string>
+    <string name="starred_empty_title">No starred items yet</string>
+    <string name="starred_empty_body">Star messages, documents, whiteboards, or meetings to collect them in one place.</string>
+
+    <!-- Pre-join -->
+    <string name="prejoin_title">Ready to join</string>
+    <string name="prejoin_join_meeting">Join meeting</string>
+    <string name="prejoin_open_local">Open local room</string>
+    <string name="prejoin_camera_off">Camera is off</string>
+    <string name="prejoin_camera_permission_title">Camera permission needed</string>
+    <string name="prejoin_camera_permission_body">Allow camera access so others can see you during this meeting.</string>
+    <string name="prejoin_mic_permission_body">Allow microphone access so others can hear you and check your mic level.</string>
+    <string name="prejoin_blur_label">Soften local preview (Android 12+)</string>
+    <string name="prejoin_blur_chip">Soft preview</string>
+    <string name="prejoin_blur_unavailable">Softening the local preview requires Android 12 or newer.</string>
+    <string name="prejoin_camera_label">Camera</string>
+    <string name="prejoin_mic_label">Microphone</string>
+    <string name="prejoin_mic_follows_output">Microphone uses your selected headset or built-in mic.</string>
+    <string name="prejoin_speaker_label">Audio output</string>
+    <string name="prejoin_waiting_title">Waiting for host</string>
+    <string name="prejoin_waiting_body">The host will admit you into this meeting shortly.</string>
+
+    <!-- In-meeting -->
+    <string name="meeting_reconnecting">Reconnecting…</string>
+    <string name="meeting_sharing_banner">You are sharing your screen</string>
+    <string name="meeting_stop_sharing">Stop</string>
+    <string name="meeting_local_only">Local only</string>
+    <string name="meeting_locked">Locked</string>
+    <string name="meeting_leave_title">Leave this meeting?</string>
+    <string name="meeting_leave_body">You can return using the same meeting ID while the room stays open.</string>
+    <string name="meeting_leave_only">Leave meeting</string>
+    <string name="meeting_end_all">End for everyone</string>
+    <string name="meeting_participants">Participants</string>
+    <string name="meeting_chat">Chat</string>
+    <string name="meeting_mute_all">Mute all</string>
+    <string name="meeting_waiting_room">Waiting room</string>
+    <string name="meeting_admit">Admit</string>
+    <string name="meeting_deny">Deny</string>
+    <string name="meeting_chat_placeholder">Message everyone</string>
+    <string name="meeting_chat_empty">No messages yet</string>
+    <string name="meeting_more">More</string>
+    <string name="meeting_notes_title">My Notes</string>
+    <string name="meeting_notes_transcript_toggle">Use live captions as transcript</string>
+    <string name="meeting_notes_autostart_toggle">Auto-start notes for future meetings</string>
+    <string name="meeting_notes_start_cta">Start taking notes</string>
+    <string name="meeting_notes_export">Export as text</string>
+    <string name="meeting_captions">Captions</string>
+    <string name="meeting_flip_camera">Switch camera</string>
+    <string name="meeting_lock_toggle">Lock meeting</string>
+    <string name="meeting_copy_invite">Copy invitation</string>
+    <string name="meeting_controls_mute">Mute</string>
+    <string name="meeting_controls_unmute">Unmute</string>
+    <string name="meeting_controls_video_off">Stop Video</string>
+    <string name="meeting_controls_video_on">Start Video</string>
+    <string name="meeting_controls_share">Share Screen</string>
+    <string name="meeting_controls_reactions">Reactions</string>
+    <string name="meeting_controls_raise_hand">Raise Hand</string>
+    <string name="meeting_controls_lower_hand">Lower Hand</string>
+    <string name="meeting_controls_leave">Leave</string>
+    <string name="meeting_layout_grid">Grid view</string>
+    <string name="meeting_layout_speaker">Speaker view</string>
+
+    <!-- Schedule -->
+    <string name="schedule_title_new">Schedule meeting</string>
+    <string name="schedule_title_edit">Edit meeting</string>
+    <string name="schedule_field_title">Meeting title</string>
+    <string name="schedule_field_title_placeholder">e.g. Weekly design review</string>
+    <string name="schedule_field_title_error">Please enter a meeting title.</string>
+    <string name="schedule_field_date">Date</string>
+    <string name="schedule_field_time">Time</string>
+    <string name="schedule_field_duration">Duration</string>
+    <string name="schedule_field_description">Description (optional)</string>
+    <string name="schedule_field_description_placeholder">Add an agenda or notes</string>
+    <string name="schedule_waiting_room">Waiting room</string>
+    <string name="schedule_waiting_room_hint">Admit participants before they join the call.</string>
+    <string name="schedule_passcode">Require passcode</string>
+    <string name="schedule_passcode_hint">Guests must enter a passcode when joining.</string>
+    <string name="schedule_passcode_label">Passcode</string>
+    <string name="schedule_save_cta">Save meeting</string>
+    <string name="schedule_saved_title">Meeting scheduled</string>
+    <string name="schedule_copy_invite">Copy invitation</string>
+    <string name="schedule_add_calendar">Add to calendar (.ics)</string>
+    <string name="schedule_start_now">Start now</string>
+
+    <!-- Meetings history -->
+    <string name="meetings_upcoming">Upcoming</string>
+    <string name="meetings_past">Past</string>
+    <string name="meetings_empty_upcoming_title">No upcoming meetings</string>
+    <string name="meetings_empty_upcoming_body">Schedule a meeting to reserve an ID and invite link.</string>
+    <string name="meetings_empty_past_title">No past meetings</string>
+    <string name="meetings_empty_past_body">Completed meetings appear here once they finish.</string>
+    <string name="meetings_delete_title">Delete meeting?</string>
+    <string name="meetings_delete_body">This permanently removes the meeting entry and its attendance record.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_profile">Profile</string>
+    <string name="settings_section_video">Video</string>
+    <string name="settings_section_audio">Audio</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_section_connection">Connection</string>
+    <string name="settings_section_legal">Legal</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_default_camera">Default camera on</string>
+    <string name="settings_mirror_video">Mirror my video</string>
+    <string name="settings_hd_video">HD video (720p)</string>
+    <string name="settings_default_mic">Default microphone on</string>
+    <string name="settings_noise_suppression">Noise suppression</string>
+    <string name="settings_echo_cancellation">Echo cancellation</string>
+    <string name="settings_speaker_test">Speaker test</string>
+    <string name="settings_speaker_test_hint">Play a short tone to check audio output.</string>
+    <string name="settings_speaker_test_action">Test</string>
+    <string name="settings_speaker_testing">Playing…</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_reduce_motion_hint">Minimize transitions and floating reactions.</string>
+    <string name="settings_notifications_enable">Allow notifications</string>
+    <string name="settings_notifications_reminders">Meeting reminders</string>
+    <string name="settings_notifications_chat">Team chat alerts</string>
+    <string name="settings_autostart_notes">Auto-start meeting notes</string>
+
+    <!-- Foreground service notification -->
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_notification_title">SEEME is sharing your screen</string>
+    <string name="screen_share_notification_body">Return to SEEME to stop sharing.</string>
+
+    <!-- Feedback -->
+    <string name="copied_id">Meeting ID copied</string>
+    <string name="copied_link">Join link copied</string>
+    <string name="copied_invite">Invitation copied</string>
+
+    <!-- Ongoing call & reminder notifications -->
+    <string name="call_service_channel_name">Ongoing meetings</string>
+    <string name="call_service_notification_body">Meeting in progress. Tap to return.</string>
+    <string name="reminder_channel_name">Meeting reminders</string>
+    <string name="reminder_notification_body">Starts at %1$s. Tap to join.</string>
+
+    <!-- Google Sign-In -->
+    <string name="auth_title">Sign in to SEEME</string>
+    <string name="auth_subtitle">Sync meetings, team chat, docs, whiteboards, and attendance securely across your devices.</string>
+    <string name="auth_sign_in_google">Continue with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_privacy_note">No ads, no tracking. By continuing you agree to our policies below.</string>
+
+    <!-- Share & join codes -->
+    <string name="share_code_action">Share code</string>
+    <string name="share_code_hint">Share this code so others can join this %1$s.</string>
+    <string name="share_code_copy">Copy code</string>
+    <string name="share_code_regenerate">New code</string>
+    <string name="share_code_revoke">Revoke</string>
+    <string name="share_code_generate">Create share code</string>
+    <string name="share_code_owner_only">Only the owner can create or manage a share code for this item.</string>
+    <string name="join_code_action">Join with code</string>
+    <string name="join_code_label">6-character share code</string>
+    <string name="join_code_hint">Enter a share code for a team chat, document, whiteboard, or scheduled meeting.</string>
+
+    <!-- Settings additions -->
+    <string name="settings_section_account">Account</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_out_title">Sign out of SEEME?</string>
+    <string name="settings_sign_out_body">You will leave any active meeting. Your synced workspace stays safely linked to your Google account.</string>
+    <string name="settings_profile_sync_hint">Display name syncs across your devices</string>
+    <string name="settings_reminders_hint">Local alert 10 minutes before scheduled start</string>
+    <string name="settings_chat_alerts_hint">In-app alert when new team messages arrive</string>
+    <string name="settings_test_connection">Test connection</string>
+    <string name="settings_testing_connection">Testing…</string>
+
+    <!-- Classroom tools & live whiteboard -->
+    <string name="meeting_classroom_permissions">Classroom permissions</string>
+    <string name="meeting_allow_unmute">Allow unmute</string>
+    <string name="meeting_allow_screen_share">Allow screen share</string>
+    <string name="meeting_allow_chat">Allow chat</string>
+    <string name="meeting_admit_all">Admit all</string>
+    <string name="meeting_raised_hands">Raised hands</string>
+    <string name="meeting_lower_hand">Lower</string>
+    <string name="meeting_lower_all_hands">Lower all</string>
+    <string name="meeting_chat_disabled">Chat is disabled by the host.</string>
+    <string name="meeting_attendance">Attendance</string>
+    <string name="meeting_attendance_empty">Attendance records appear here as participants join.</string>
+    <string name="meeting_attendance_export">Export CSV</string>
+    <string name="meeting_wb_live_banner">Host opened a live whiteboard</string>
+    <string name="meeting_wb_open">Open</string>
+    <string name="meeting_wb_share_toggle">Share with class</string>
+    <string name="meeting_wb_editable_toggle">Everyone can draw</string>
+    <string name="meeting_wb_view_only">View only · host controls editing</string>
+    <string name="meeting_wb_shared_edit">Live shared board · everyone can draw</string>
+    <string name="meeting_captions_share">Share captions with class</string>
+    <string name="meeting_audio_mic_note">Microphone automatically follows your selected headset.</string>
+</resources>

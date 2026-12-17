@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="seeme_navy">#FF0A1633</color>
+    <color name="seeme_stage">#FF0B1220</color>
+    <color name="seeme_blue">#FF0B5CFF</color>
+    <color name="seeme_bg_light">#FFF4F6FA</color>
+    <color name="seeme_bg_dark">#FF0E1424</color>
+</resources>

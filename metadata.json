@@ -1,0 +1,6 @@
+{
+  "name": "SEEME",
+  "description": "A minimalist mobile workspace app by Kundan Sharma bringing together video meetings (LiveKit), team chat, docs, whiteboards, and calendar with local-only storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

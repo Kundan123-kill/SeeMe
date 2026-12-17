@@ -1,0 +1,14 @@
+{
+  "name": "seeme-token-server",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LiveKit token signing, waiting room, and classroom host-control server for SEEME by Kundan Sharma.",
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test security.test.mjs"
+  },
+  "dependencies": {
+    "livekit-server-sdk": "^2.9.0"
+  }
+}
