@@ -31,85 +31,86 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify Java environment
+      - name: Verify Java
         run: |
           set -euo pipefail
           java -version
-          echo "JAVA_HOME=${JAVA_HOME:-<unset>}"
 
-      - name: Set up Gradle 9.3.1
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
 
-      - name: Restore permanent signing keystore
+      - name: Restore and verify permanent keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-
-          if [[ -z "${KEYSTORE_BASE64:-}" ]]; then
-            echo "::error::KEYSTORE_BASE64 secret is missing."
-            exit 1
-          fi
-
-          if [[ -z "${KEYSTORE_PASSWORD:-}" ]]; then
-            echo "::error::KEYSTORE_PASSWORD secret is missing."
-            exit 1
-          fi
-
-          if [[ -z "${KEY_ALIAS:-}" ]]; then
-            echo "::error::KEY_ALIAS secret is missing."
-            exit 1
-          fi
-
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > ./debug.keystore
-
-          if [[ ! -s ./debug.keystore ]]; then
-            echo "::error::Decoded keystore is empty."
-            exit 1
-          fi
-
-          echo "Checking keystore and alias..."
-
-          "$JAVA_HOME/bin/keytool" -list \
-            -keystore ./debug.keystore \
-            -storepass "$KEYSTORE_PASSWORD" \
-            -alias "$KEY_ALIAS"
-
-          echo "Permanent keystore verified successfully."
-
-      - name: Build debug APK
-        env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
 
-          if [[ -z "${KEY_PASSWORD:-}" ]]; then
-            echo "::error::KEY_PASSWORD secret is missing."
+          for SECRET in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!SECRET:-}" ]]; then
+              echo "::error::$SECRET secret is missing."
+              exit 1
+            fi
+          done
+
+          CLEAN_BASE64="$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')"
+
+          if ! printf '%s' "$CLEAN_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"; then
+            rm -f "$RUNNER_TEMP/release.keystore"
+            echo "::error::Invalid KEYSTORE_BASE64. Check the original encoded keystore."
             exit 1
           fi
 
+          if [[ ! -s "$RUNNER_TEMP/release.keystore" ]]; then
+            echo "::error::Keystore file is empty."
+            exit 1
+          fi
+
+          keytool -list \
+            -keystore "$RUNNER_TEMP/release.keystore" \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS"
+
+          echo "Permanent keystore verified."
+
+          keytool -exportcert \
+            -keystore "$RUNNER_TEMP/release.keystore" \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" \
+            -file "$RUNNER_TEMP/certificate.der"
+
+          echo "Certificate SHA256:"
+          sha256sum "$RUNNER_TEMP/certificate.der"
+
+      - name: Build debug APK
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
           gradle :app:assembleDebug --stacktrace --no-daemon
 
-      - name: Verify debug APK
+      - name: Verify APK and signing certificate
         run: |
           set -euo pipefail
 
           APK="app/build/outputs/apk/debug/app-debug.apk"
 
-          if [[ ! -f "$APK" || ! -s "$APK" ]]; then
-            echo "::error::Debug APK is missing or empty."
-            find app/build/outputs/apk -type f -name '*.apk' || true
+          if [[ ! -s "$APK" ]]; then
+            echo "::error::APK not found."
             exit 1
           fi
 
-          echo "APK verified: $APK"
           echo "APK size: $(wc -c < "$APK") bytes"
+
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --print-certs "$APK"
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
@@ -117,89 +118,47 @@ jobs:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
 
       - name: Prepare APK release asset
         id: prepare_asset
-        env:
-          REPO_NAME: ${{ github.event.repository.name }}
         run: |
           set -euo pipefail
 
           SOURCE_APK="app/build/outputs/apk/debug/app-debug.apk"
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
 
-          RAW_REPO_NAME="${REPO_NAME:-${GITHUB_REPOSITORY#*/}}"
-          SANITIZED_REPO="$(printf '%s' "$RAW_REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g; s/^-+//; s/-+$//')"
+          SANITIZED_REPO="$(printf '%s' "$REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/-+/-/g; s/^-+//; s/-+$//')"
 
-          if [[ -z "$SANITIZED_REPO" ]]; then
-            SANITIZED_REPO="app"
-          fi
-
-          ASSET_NAME="${SANITIZED_REPO}-debug-build-${GITHUB_RUN_NUMBER}.apk"
-          STAGING_DIR="$(mktemp -d "${RUNNER_TEMP}/apk-release-XXXXXX")"
-          ASSET_PATH="${STAGING_DIR}/${ASSET_NAME}"
+          ASSET_NAME="${SANITIZED_REPO:-app}-debug-build-${GITHUB_RUN_NUMBER}.apk"
+          ASSET_PATH="$RUNNER_TEMP/$ASSET_NAME"
 
           cp "$SOURCE_APK" "$ASSET_PATH"
 
-          if [[ ! -s "$ASSET_PATH" ]]; then
-            echo "::error::Release APK asset is missing."
-            exit 1
-          fi
-
-          echo "asset_path=${ASSET_PATH}" >> "$GITHUB_OUTPUT"
-          echo "asset_name=${ASSET_NAME}" >> "$GITHUB_OUTPUT"
+          echo "asset_path=$ASSET_PATH" >> "$GITHUB_OUTPUT"
+          echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Publish APK to GitHub Releases
         id: publish_release
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           ASSET_PATH: ${{ steps.prepare_asset.outputs.asset_path }}
-          ASSET_NAME: ${{ steps.prepare_asset.outputs.asset_name }}
         run: |
           set -euo pipefail
 
           RELEASE_TAG="debug-apk-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          RELEASE_TITLE="SeeMe Debug APK Build #${GITHUB_RUN_NUMBER}"
-
-          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
-          echo "release_title=${RELEASE_TITLE}" >> "$GITHUB_OUTPUT"
-
-          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::warning::Release tag already exists. Skipping release creation."
-            exit 1
-          fi
-
-          NOTES_FILE="$(mktemp)"
-          trap 'rm -f "$NOTES_FILE"' EXIT
-
-          cat > "$NOTES_FILE" <<EOF
-          Automatically generated SeeMe debug APK.
-
-          - Workflow run: ${GITHUB_RUN_NUMBER}
-          - Source commit: ${GITHUB_SHA}
-
-          This is a testing build signed with the configured permanent keystore.
-          EOF
 
           gh release create "$RELEASE_TAG" "$ASSET_PATH" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "$RELEASE_TITLE" \
-            --notes-file "$NOTES_FILE"
+            --title "SeeMe Debug APK Build #${GITHUB_RUN_NUMBER}" \
+            --notes "Automatically generated SeeMe debug APK."
 
-      - name: Report APK download result
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build summary
         if: always()
-        env:
-          RELEASE_OUTCOME: ${{ steps.publish_release.outcome }}
-          RELEASE_TAG: ${{ steps.publish_release.outputs.release_tag }}
-          ASSET_NAME: ${{ steps.prepare_asset.outputs.asset_name }}
         run: |
-          if [[ "$RELEASE_OUTCOME" == "success" ]]; then
-            echo "## APK Release Published" >> "$GITHUB_STEP_SUMMARY"
-            echo "Release tag: $RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
-            echo "APK asset: $ASSET_NAME" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "## APK Build Result" >> "$GITHUB_STEP_SUMMARY"
-            echo "APK build may have succeeded, but GitHub Release publishing failed." >> "$GITHUB_STEP_SUMMARY"
-            echo "Check the Actions artifact named app-debug-apk." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "## SeeMe APK Build" >> "$GITHUB_STEP_SUMMARY"
+          echo "Run: $GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
