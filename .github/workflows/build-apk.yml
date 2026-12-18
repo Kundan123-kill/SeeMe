@@ -70,44 +70,34 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Create temporary debug keystore
+      
+      - name: Restore permanent signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           set -euo pipefail
-          KEYSTORE_PATH="./debug.keystore"
-          if [[ -f "$KEYSTORE_PATH" ]]; then
-            echo "Debug keystore already exists; skipping generation."
-          else
-            if [[ -z "${JAVA_HOME:-}" ]]; then
-              echo "::error::JAVA_HOME is not set; cannot locate keytool."
-              exit 1
-            fi
-            KEYTOOL_BIN="${JAVA_HOME}/bin/keytool"
-            if [[ ! -x "$KEYTOOL_BIN" ]]; then
-              echo "::error::keytool was not found at ${KEYTOOL_BIN}."
-              exit 1
-            fi
 
-            if ! "$KEYTOOL_BIN" -genkeypair \
-              -keystore "$KEYSTORE_PATH" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -noprompt >/dev/null 2>&1; then
-              echo "::error::Failed to generate the temporary debug keystore."
-              exit 1
-            fi
-          fi
-
-          if [[ ! -f "$KEYSTORE_PATH" || ! -s "$KEYSTORE_PATH" ]]; then
-            echo "::error::Temporary debug keystore is missing or empty after setup."
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" ]]; then
+            echo "::error::Required signing secrets are missing."
             exit 1
           fi
 
-          echo "Temporary debug keystore is ready."
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > ./debug.keystore
+
+          if [[ ! -s ./debug.keystore ]]; then
+            echo "::error::Keystore restore failed."
+            exit 1
+          fi
+
+          "$JAVA_HOME/bin/keytool" -list \
+            -keystore ./debug.keystore \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" >/dev/null
+
+          echo "Permanent signing keystore restored and verified."
+
 
       - name: Build debug APK
         run: gradle :app:assembleDebug --stacktrace --no-daemon
